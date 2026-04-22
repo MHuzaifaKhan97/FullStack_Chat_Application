@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "566953640334",
+    "project_id": "fullstackchatapp-1e9fc",
+    "storage_bucket": "fullstackchatapp-1e9fc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:566953640334:android:f8927d8b66b4ca9c9524df",
+        "android_client_info": {
+          "package_name": "com.chatapp.chat_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSPqIAORKRGBGSEN14qYVLxUc57JJ7hOA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
