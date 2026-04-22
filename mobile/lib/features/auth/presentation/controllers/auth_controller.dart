@@ -113,8 +113,10 @@ class AuthController extends GetxController {
       final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
       currentUser.value = user;
       status.value = AuthStatus.authenticated;
-      Get.find<SocketService>().disconnect();
-      await Get.find<SocketService>().connect();
+      final socketService = Get.find<SocketService>();
+      socketService.disconnect();
+      socketService.resetForLogin();
+      await socketService.connect();
       Get.offAllNamed(AppRoutes.chatList);
     } catch (e) {
       status.value = AuthStatus.error;
@@ -140,8 +142,9 @@ class AuthController extends GetxController {
       final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
       currentUser.value = user;
       status.value = AuthStatus.authenticated;
-      Get.find<SocketService>().disconnect();
-      await Get.find<SocketService>().connect();
+      final socketSvc = Get.find<SocketService>();
+      socketSvc.resetForLogin();
+      await socketSvc.connect();
       // Register FCM token after account is created
       final fcmToken = Get.find<NotificationService>().fcmToken.value;
       if (fcmToken.isNotEmpty) {
@@ -185,11 +188,18 @@ class AuthController extends GetxController {
   Future<void> logout() async {
     final refreshToken = await SecureStorageService.getRefreshToken();
     final fcmToken = Get.find<NotificationService>().fcmToken.value;
+    // Destroy socket first — disables reconnection so no token-less attempts fire
     Get.find<SocketService>().disconnect();
-    await _logoutUseCase(
-      refreshToken: refreshToken,
-      fcmToken: fcmToken.isNotEmpty ? fcmToken : null,
-    );
+    // Best-effort logout: ignore API errors (token may be expired already)
+    try {
+      await _logoutUseCase(
+        refreshToken: refreshToken,
+        fcmToken: fcmToken.isNotEmpty ? fcmToken : null,
+      );
+    } catch (_) {
+      // Always clear local state even if the server call fails
+      await SecureStorageService.clearAll();
+    }
     currentUser.value = null;
     status.value = AuthStatus.unauthenticated;
     Get.offAllNamed(AppRoutes.login);

@@ -211,35 +211,175 @@ class AuthStyledField extends StatelessWidget {
 
 // ─── Error Banner ─────────────────────────────────────────────────────────────
 
-class AuthErrorBanner extends StatelessWidget {
+class AuthErrorBanner extends StatefulWidget {
   final String message;
-  const AuthErrorBanner({super.key, required this.message});
+  final VoidCallback? onDismiss;
+  const AuthErrorBanner({super.key, required this.message, this.onDismiss});
+
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    decoration: BoxDecoration(
-      color: AppTheme.error.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppTheme.error.withValues(alpha: 0.3)),
-    ),
-    child: Row(
-      children: [
-        const Icon(
-          Icons.error_outline_rounded,
-          color: AppTheme.error,
-          size: 18,
+  State<AuthErrorBanner> createState() => _AuthErrorBannerState();
+}
+
+class _AuthErrorBannerState extends State<AuthErrorBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _slide;
+  late final Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
+    _slide = Tween<double>(
+      begin: -10,
+      end: 0,
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, child) => Transform.translate(
+        offset: Offset(0, _slide.value),
+        child: Opacity(opacity: _fade.value, child: child),
+      ),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: isDark
+              ? AppTheme.error.withValues(alpha: 0.10)
+              : AppTheme.error.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppTheme.error.withValues(alpha: 0.22)),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            message,
-            style: const TextStyle(color: AppTheme.error, fontSize: 13),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Left accent bar
+              Container(
+                width: 4,
+                decoration: const BoxDecoration(
+                  color: AppTheme.error,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    bottomLeft: Radius.circular(14),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Icon bubble
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: AppTheme.error.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.error_rounded,
+                    color: AppTheme.error,
+                    size: 17,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Message
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    widget.message,
+                    style: TextStyle(
+                      color: isDark
+                          ? AppTheme.error.withValues(alpha: 0.9)
+                          : const Color(0xFFBB1D15),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ),
+              // Dismiss
+              if (widget.onDismiss != null)
+                GestureDetector(
+                  onTap: widget.onDismiss,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: AppTheme.error.withValues(alpha: 0.55),
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(width: 14),
+            ],
           ),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+// ─── Validation Helpers ───────────────────────────────────────────────────────
+
+final _emailRegex = RegExp(
+  r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$',
+);
+final _phoneRegex = RegExp(r'^\+?[0-9]{7,15}$');
+
+/// Used on the Login page — accepts either email or phone number.
+String? validateEmailOrPhone(String? v) {
+  if (v == null || v.trim().isEmpty) return 'Enter your email or phone number';
+  final val = v.trim();
+  if (val.contains('@')) {
+    if (!_emailRegex.hasMatch(val)) return 'Enter a valid email address';
+  } else {
+    if (!_phoneRegex.hasMatch(val.replaceAll(' ', ''))) {
+      return 'Enter a valid phone number';
+    }
+  }
+  return null;
+}
+
+/// Used on the Register page — strict email only.
+String? validateEmail(String? v) {
+  if (v == null || v.trim().isEmpty) return 'Enter your email address';
+  if (!_emailRegex.hasMatch(v.trim())) return 'Enter a valid email address';
+  return null;
+}
+
+/// Shared password validator.
+String? validatePassword(String? v) {
+  if (v == null || v.isEmpty) return 'Enter your password';
+  if (v.length < 8) return 'Password must be at least 8 characters';
+  return null;
+}
+
+/// Full name validator.
+String? validateName(String? v) {
+  if (v == null || v.trim().isEmpty) return 'Enter your full name';
+  if (v.trim().length < 2) return 'Name must be at least 2 characters';
+  if (v.trim().length > 50) return 'Name must be under 50 characters';
+  return null;
 }
 
 // ─── Gradient Button ──────────────────────────────────────────────────────────

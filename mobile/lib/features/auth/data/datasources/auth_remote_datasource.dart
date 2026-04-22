@@ -27,7 +27,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> logout(Map<String, dynamic> body) async {
-    await _dio.post('/auth/logout', data: body);
+    // Fire-and-forget: ignore errors (token may already be expired at logout time)
+    try {
+      await _dio.post('/auth/logout', data: body);
+    } catch (_) {}
   }
 
   @override

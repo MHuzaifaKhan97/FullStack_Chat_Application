@@ -55,8 +55,10 @@ const refreshTokens = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (req, res) => {
-  const { refreshToken, fcmToken } = req.body;
-  await AuthService.logout(refreshToken, req.user._id, fcmToken);
+  const { refreshToken, fcmToken, userId } = req.body;
+  // req.user may be undefined if called without authenticate middleware
+  const resolvedUserId = req.user?._id || userId;
+  await AuthService.logout(refreshToken, resolvedUserId, fcmToken);
   sendSuccess(res, {}, 'Logged out');
 });
 

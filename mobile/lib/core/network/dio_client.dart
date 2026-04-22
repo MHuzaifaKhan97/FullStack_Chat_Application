@@ -2,16 +2,9 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide Response;
 
+import '../config/app_config.dart';
 import '../storage/secure_storage.dart';
 import '../routes/app_routes.dart';
-
-// API_BASE_URL is injected at build time via --dart-define:
-//   Dev  : defaults to Android-emulator localhost
-//   Prod : flutter build apk --dart-define=API_BASE_URL=https://YOUR-APP.onrender.com/api/v1
-const String _baseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:5000/api/v1',
-);
 
 class DioClient {
   static Dio? _instance;
@@ -24,7 +17,7 @@ class DioClient {
   static Dio _buildDio() {
     final dio = Dio(
       BaseOptions(
-        baseUrl: _baseUrl,
+        baseUrl: appBaseUrl,
         connectTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 15),
         headers: {'Content-Type': 'application/json'},

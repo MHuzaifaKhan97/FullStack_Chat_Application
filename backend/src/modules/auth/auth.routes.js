@@ -17,7 +17,7 @@ const { authLimiter } = require('../../shared/middleware/rateLimiter');
 router.post('/register', authLimiter, registerValidators, validate, register);
 router.post('/login', authLimiter, loginValidators, validate, login);
 router.post('/refresh', refreshValidators, validate, refreshTokens);
-router.post('/logout', authenticate, logout);
+router.post('/logout', logout); // No auth required — refresh token revoked by value
 router.get('/me', authenticate, me);
 
 module.exports = router;

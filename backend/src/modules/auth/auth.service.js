@@ -108,9 +108,17 @@ class AuthService {
   }
 
   async logout(refreshToken, userId, fcmToken) {
+    // Resolve userId from the refresh token when not passed directly
+    // (supports logout without a valid access token)
+    let resolvedUserId = userId;
+    if (!resolvedUserId && refreshToken) {
+      resolvedUserId = await verifyRefreshToken(refreshToken);
+    }
     if (refreshToken) await revokeRefreshToken(refreshToken);
     if (fcmToken) await DeviceRepository.deactivateByToken(fcmToken);
-    await UserRepository.setOnlineStatus(userId, false);
+    if (resolvedUserId) {
+      await UserRepository.setOnlineStatus(resolvedUserId, false);
+    }
   }
 }
 

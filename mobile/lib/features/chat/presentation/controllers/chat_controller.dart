@@ -8,6 +8,7 @@ import '../../domain/usecases/get_chats_usecase.dart';
 import '../../domain/repositories/chat_repository.dart';
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/storage/secure_storage.dart';
+import '../../../../core/widgets/app_toast.dart';
 import '../../../../core/services/socket_service.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 
@@ -83,11 +84,7 @@ class ChatController extends GetxController {
       chats.assignAll(result);
     } catch (e) {
       final msg = _extractError(e);
-      Get.snackbar(
-        'Failed to load chats',
-        msg,
-        duration: const Duration(seconds: 5),
-      );
+      AppToast.showError(msg);
     } finally {
       isLoadingChats.value = false;
     }
@@ -131,7 +128,7 @@ class ChatController extends GetxController {
       // or messages will load twice and cause duplication.
       Get.toNamed(AppRoutes.chat, arguments: {'chatId': chat.id, 'chat': chat});
     } catch (e) {
-      Get.snackbar('Error', _extractError(e));
+      AppToast.showError(_extractError(e));
     }
   }
 

@@ -2,20 +2,16 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:get/get.dart';
 
+import '../config/app_config.dart';
 import '../storage/secure_storage.dart';
-
-// SOCKET_URL is injected at build time via --dart-define:
-//   Dev  : defaults to Android-emulator localhost
-//   Prod : flutter build apk --dart-define=SOCKET_URL=https://YOUR-APP.onrender.com
-const String _socketUrl = String.fromEnvironment(
-  'SOCKET_URL',
-  defaultValue: 'http://10.0.2.2:5000',
-);
 
 class SocketService extends GetxService {
   io.Socket? _socket;
 
   final isConnected = false.obs;
+
+  /// Set to true during logout — prevents any reconnection or new connect() calls.
+  bool _loggedOut = false;
 
   /// Persistent handler registry — survives socket reconnections.
   /// Key: event name, Value: list of handlers registered via [on].
@@ -29,6 +25,9 @@ class SocketService extends GetxService {
   Future<SocketService> init() async => this;
 
   Future<void> connect() async {
+    // Never reconnect after an explicit logout.
+    if (_loggedOut) return;
+
     // If already connected, nothing to do.
     if (_socket?.connected == true) return;
 
@@ -43,7 +42,7 @@ class SocketService extends GetxService {
     if (token == null) return;
 
     _socket = io.io(
-      _socketUrl,
+      appSocketUrl,
       io.OptionBuilder()
           .setTransports(['websocket'])
           .disableAutoConnect()
@@ -87,10 +86,27 @@ class SocketService extends GetxService {
 
   void disconnect() {
     _heartbeatTimer?.cancel();
-    _socket?.disconnect();
-    _socket?.dispose();
-    _socket = null;
+    _loggedOut = true; // block any future connect() calls
+    final s = _socket;
+    _socket = null; // null first so reconnect callbacks bail out
     isConnected.value = false;
+    // Disconnect the Manager (stops internal reconnect timer) then the socket.
+    try {
+      s?.io.disconnect();
+    } catch (_) {}
+    try {
+      s?.disconnect();
+    } catch (_) {}
+    try {
+      s?.dispose();
+    } catch (_) {}
+  }
+
+  /// Call this after a fresh login so connect() works again.
+  void resetForLogin() {
+    _loggedOut = false;
+    _pendingEmits.clear();
+    _handlers.clear();
   }
 
   /// Registers [handler] for [event] and stores it so it survives reconnects.

@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 
 import '../controllers/auth_controller.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_toast.dart';
+import '../../../../core/widgets/keyboard_dismissable.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -72,33 +74,10 @@ class _ProfilePageState extends State<ProfilePage>
     );
     if (ok && mounted) {
       setState(() => _editing = false);
-      _showSnack('Profile updated!', success: true);
+      AppToast.showSuccess('Profile updated!');
     } else if (mounted) {
-      _showSnack(auth.profileError.value, success: false);
+      AppToast.showError(auth.profileError.value);
     }
-  }
-
-  void _showSnack(String msg, {required bool success}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              success ? Icons.check_circle_rounded : Icons.error_rounded,
-              color: Colors.white,
-              size: 18,
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(msg)),
-          ],
-        ),
-        backgroundColor: success ? AppTheme.accent : AppTheme.error,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 3),
-      ),
-    );
   }
 
   @override
@@ -109,20 +88,22 @@ class _ProfilePageState extends State<ProfilePage>
       backgroundColor: isDark
           ? const Color(0xFF0A0A0F)
           : const Color(0xFFF0F2F8),
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(context, isDark),
-          SliverToBoxAdapter(
-            child: AnimatedBuilder(
-              animation: _formSlide,
-              builder: (_, child) => Transform.translate(
-                offset: Offset(0, 40 * (1 - _formSlide.value)),
-                child: Opacity(opacity: _formSlide.value, child: child),
+      body: KeyboardDismissable(
+        child: CustomScrollView(
+          slivers: [
+            _buildSliverAppBar(context, isDark),
+            SliverToBoxAdapter(
+              child: AnimatedBuilder(
+                animation: _formSlide,
+                builder: (_, child) => Transform.translate(
+                  offset: Offset(0, 40 * (1 - _formSlide.value)),
+                  child: Opacity(opacity: _formSlide.value, child: child),
+                ),
+                child: _buildForm(context, isDark),
               ),
-              child: _buildForm(context, isDark),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

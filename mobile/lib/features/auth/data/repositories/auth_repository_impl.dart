@@ -56,9 +56,10 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout({String? refreshToken, String? fcmToken}) async {
+    final userId = await SecureStorageService.getUserId();
     try {
       await _remote.logout(
-        {'refreshToken': refreshToken, 'fcmToken': fcmToken}
+        {'refreshToken': refreshToken, 'fcmToken': fcmToken, 'userId': userId}
           ..removeWhere((_, v) => v == null),
       );
     } finally {
