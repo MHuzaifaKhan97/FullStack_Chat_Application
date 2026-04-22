@@ -4,6 +4,9 @@ import 'package:get/get.dart';
 
 import '../storage/secure_storage.dart';
 
+// SOCKET_URL is injected at build time via --dart-define:
+//   Dev  : defaults to Android-emulator localhost
+//   Prod : flutter build apk --dart-define=SOCKET_URL=https://YOUR-APP.onrender.com
 const String _socketUrl = String.fromEnvironment(
   'SOCKET_URL',
   defaultValue: 'http://10.0.2.2:5000',
